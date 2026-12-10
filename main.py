@@ -16,7 +16,7 @@ from aiogram.types import (
     ReplyKeyboardRemove,
 )
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import uvicorn
 
@@ -207,16 +207,13 @@ async def handle_admin_pw_info(callback: CallbackQuery) -> None:
     if callback.from_user.id not in ADMIN_IDS:
         await callback.answer("यह विकल्प केवल एडमिन के लिए है।", show_alert=True)
         return
-    await callback.message.answer(
-        f"🔑 **Admin Panel Credentials**
-"
-        f"URL Path: `/admin`
-"
-        f"Current Password: `{ADMIN_PASSWORD}`
-"
-        f"Admin IDs Count: `{len(ADMIN_IDS)}`",
-        parse_mode="Markdown",
+    text = (
+        "🔑 **Admin Panel Credentials**\n"
+        "URL Path: `/admin`\n"
+        f"Current Password: `{ADMIN_PASSWORD}`\n"
+        f"Admin IDs Count: `{len(ADMIN_IDS)}`"
     )
+    await callback.message.answer(text, parse_mode="Markdown")
     await callback.answer()
 
 
@@ -244,16 +241,25 @@ async def handle_store(callback: CallbackQuery) -> None:
         return
 
     buttons = []
-    lines = ["🛍️ **उपलब्ध आइटम:**
-"]
+    lines = ["🛍️ **उपलब्ध आइटम:**\n"]
     for item in items:
-        lines.append(f"• #{item['id']} **{item['title']}** — ₹{float(item['price']):.2f}
-  {item['description'] or ''}")
-        buttons.append(
-            [InlineKeyboardButton(text=f"खरीदें #{item['id']} (₹{float(item['price']):.0f})", callback_data=f"buy:{item['id']}")]
+        lines.append(
+            f"• #{item['id']} **{item['title']}** — ₹{float(item['price']):.2f}\n"
+            f"  {item['description'] or ''}"
         )
-    await callback.message.answer("
-".join(lines), reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="Markdown")
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text=f"खरीदें #{item['id']} (₹{float(item['price']):.0f})",
+                    callback_data=f"buy:{item['id']}",
+                )
+            ]
+        )
+    await callback.message.answer(
+        "\n".join(lines),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+        parse_mode="Markdown",
+    )
     await callback.answer()
 
 
@@ -292,27 +298,24 @@ async def handle_buy(callback: CallbackQuery) -> None:
         )
         await db.commit()
 
-    await callback.message.answer(
-        f"✅ **ऑर्डर सफल!**
-"
-        f"आइटम: **{product['title']}**
-"
-        f"राशि: ₹{price:.2f}
-"
-        f"डिलीवरी डेटा: `{product['delivery_data'] or 'N/A'}`
-"
-        f"नया बैलेंस: ₹{new_bal:.2f}",
-        parse_mode="Markdown",
+    order_msg = (
+        "✅ **ऑर्डर सफल!**\n"
+        f"आइटम: **{product['title']}**\n"
+        f"राशि: ₹{price:.2f}\n"
+        f"डिलीवरी डेटा: `{product['delivery_data'] or 'N/A'}`\n"
+        f"नया बैलेंस: ₹{new_bal:.2f}"
     )
+    await callback.message.answer(order_msg, parse_mode="Markdown")
     await callback.answer("खरीद सफल!")
 
 
 @router.callback_query(F.data == "menu:deposit")
 async def handle_deposit_prompt(callback: CallbackQuery) -> None:
     await callback.message.answer(
-        "➕ डिपॉज़िट रिक्वेस्ट भेजने के लिए टाइप करें:
-`/utr <UTR_NUMBER> <AMOUNT>`
-उदाहरण: `/utr 123456789012 100`"
+        "➕ डिपॉज़िट रिक्वेस्ट भेजने के लिए टाइप करें:\n"
+        "`/utr <UTR_NUMBER> <AMOUNT>`\n"
+        "उदाहरण: `/utr 123456789012 100`",
+        parse_mode="Markdown",
     )
     await callback.answer()
 
@@ -340,13 +343,13 @@ async def handle_utr_command(message: Message) -> None:
         )
         await db.commit()
 
-    await message.answer(
-        f"📩 डिपॉज़िट रिक्वेस्ट दर्ज हो गई है!
-UTR: `{utr}`
-राशि: ₹{amount:.2f}
-स्थिति: **pending**",
-        parse_mode="Markdown",
+    dep_msg = (
+        "📩 डिपॉज़िट रिक्वेस्ट दर्ज हो गई है!\n"
+        f"UTR: `{utr}`\n"
+        f"राशि: ₹{amount:.2f}\n"
+        "स्थिति: **pending**"
     )
+    await message.answer(dep_msg, parse_mode="Markdown")
 
 
 @router.callback_query(F.data == "menu:orders")
@@ -364,15 +367,13 @@ async def handle_my_orders(callback: CallbackQuery) -> None:
         await callback.answer()
         return
 
-    lines = ["📦 **आपके हाल के ऑर्डर:**
-"]
+    lines = ["📦 **आपके हाल के ऑर्डर:**\n"]
     for o in orders:
         lines.append(
-            f"• ऑर्डर #{o['id']} — **{o['product_title']}** (₹{float(o['amount']):.2f})
-  डेटा: `{o['delivery_data'] or 'N/A'}`"
+            f"• ऑर्डर #{o['id']} — **{o['product_title']}** (₹{float(o['amount']):.2f})\n"
+            f"  डेटा: `{o['delivery_data'] or 'N/A'}`"
         )
-    await callback.message.answer("
-".join(lines), parse_mode="Markdown")
+    await callback.message.answer("\n".join(lines), parse_mode="Markdown")
     await callback.answer()
 
 
