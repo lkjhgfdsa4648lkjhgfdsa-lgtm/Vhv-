@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bot Control Center — Full Admin Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(17, 24, 39, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+    .dot.online { background: #22c55e; }
+    .layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: calc(100vh - 60px);
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-btn:hover { background: var(--panel-2); color: var(--text); }
+    .nav-btn.active {
+      background: rgba(37, 99, 235, 0.2);
+      color: #fff;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    main {
+      padding: 22px;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    }
+    .card h2, .card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+    }
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat-label { color: var(--muted); font-size: 12px; }
+    .stat-num { font-size: 24px; font-weight: 700; color: var(--accent); margin-top: 6px; }
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      min-width: 160px;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: var(--panel-2); border: 1px solid var(--border); }
+    button.success { background: var(--success); }
+    button.danger { background: var(--danger); }
+    button.warn { background: var(--warn); }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: none; }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .b-ok { background: rgba(22, 163, 74, 0.2); color: #4ade80; }
+    .b-pend { background: rgba(217, 119, 6, 0.2); color: #fbbf24; }
+    .b-rej { background: rgba(220, 38, 38, 0.2); color: #f87171; }
+    .login-card {
+      max-width: 420px;
+      margin: 50px auto;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      aside {
+        flex-direction: row;
+        overflow-x: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-btn { width: auto; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🤖 Bot Control Center</span>
+      <span style="font-size:12px; color:var(--muted);">Telegram + FastAPI Admin</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button class="secondary" onclick="loadDashboard()" id="refreshBtn" style="display:none;">🔄 Refresh</button>
+      <div class="status-pill" id="connPill">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">Disconnected</span>
+      </div>
+      <button class="secondary" onclick="logout()" id="logoutBtn" style="display:none;">Logout</button>
+    </div>
+  </header>
+
+  <div id="loginView" class="card login-card">
+    <h2>🔐 Admin Login</h2>
+    <p style="color:var(--muted); font-size:13px;">
+      अपना एडमिन पासवर्ड डालें (डिफ़ॉल्ट: <code>admin1234</code>)। लॉगिन के बाद आप यूज़र्स, प्रोडक्ट्स, बैलेंस और UTR डिपॉज़िट मैनेज कर पाएंगे।
+    </p>
+    <div class="form-row">
+      <input type="password" id="pwInput" placeholder="Enter Admin Password" style="flex:1;" onkeydown="if(event.key==='Enter') login()" />
+      <button onclick="login()">Login</button>
+    </div>
+    <p id="loginErr" style="color:#f87171; font-size:13px; margin:0;"></p>
+  </div>
+
+  <div class="layout" id="appView" style="display:none;">
+    <aside>
+      <button class="nav-btn active" onclick="switchTab('overview', this)">📊 Overview</button>
+      <button class="nav-btn" onclick="switchTab('products', this)">🛍️ Products</button>
+      <button class="nav-btn" onclick="switchTab('deposits', this)">💳 UTR Deposits</button>
+      <button class="nav-btn" onclick="switchTab('users', this)">👥 Users & Balance</button>
+      <button class="nav-btn" onclick="switchTab('orders', this)">📦 Orders History</button>
+    </aside>
+
+    <main>
+      <section id="tab-overview" class="tab-pane active">
+        <div class="card">
+          <h3>Live Store Summary</h3>
+          <div class="stats-grid" id="statsGrid"></div>
+        </div>
+        <div class="card">
+          <h3>Quick Balance Manager</h3>
+          <div class="form-row">
+            <input type="number" id="qUserId" placeholder="Telegram User ID" />
+            <input type="number" step="0.01" id="qAmount" placeholder="Amount (₹)" />
+            <select id="qMode">
+              <option value="add">Add Balance (+)</option>
+              <option value="set">Set Exact Balance (=)</option>
+            </select>
+            <button class="success" onclick="quickBalance()">Apply Balance</button>
+          </div>
+          <p id="balMsg" style="color:#4ade80; font-size:13px; margin:0;"></p>
+        </div>
+      </section>
+
+      <section id="tab-products" class="tab-pane">
+        <div class="card">
+          <h3>Add New Digital Product</h3>
+          <div class="form-row">
+            <input type="text" id="pTitle" placeholder="Product Title *" />
+            <input type="text" id="pDesc" placeholder="Short Description" />
+            <input type="number" step="0.01" id="pPrice" placeholder="Price in ₹ *" />
+            <input type="text" id="pDelivery" placeholder="Delivery Key / Link / Code" style="min-width:240px;" />
+            <button onclick="addProduct()">+ Save Product</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Description</th>
+                  <th>Price</th>
+                  <th>Delivery Data</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="productsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-deposits" class="tab-pane">
+        <div class="card">
+          <h3>UTR Deposit Requests</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>User ID</th>
+                  <th>UTR Number</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="depositsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-users" class="tab-pane">
+        <div class="card">
+          <h3>Users & Phone Verification Status</h3>
+          <div class="form-row">
+            <input type="text" id="userSearch" placeholder="Search by User ID, Name or Phone..." oninput="renderUsers()" style="min-width:260px;" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User ID</th>
+                  <th>Username</th>
+                  <th>Full Name</th>
+                  <th>Phone</th>
+                  <th>Verified</th>
+                  <th>Balance</th>
+                  <th>Joined</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-orders" class="tab-pane">
+        <div class="card">
+          <h3>Completed Orders</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>User ID</th>
+                  <th>Product</th>
+                  <th>Amount</th>
+                  <th>Delivery Data</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let authToken = "";
+    let cachedData = { stats: {}, users: [], products: [], deposits: [], orders: [] };
+
+    function switchTab(name, btnEl) {
+      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      const pane = document.getElementById("tab-" + name);
+      if (pane) pane.classList.add("active");
+      if (btnEl) btnEl.classList.add("active");
+    }
+
+    function setConnected(isOnline) {
+      const dot = document.getElementById("connDot");
+      const txt = document.getElementById("connText");
+      if (isOnline) {
+        dot.classList.add("online");
+        txt.innerText = "Connected";
+      } else {
+        dot.classList.remove("online");
+        txt.innerText = "Disconnected";
+      }
+    }
+
+    async function login() {
+      const password = document.getElementById("pwInput").value;
+      const errEl = document.getElementById("loginErr");
+      errEl.innerText = "";
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.innerText = data.detail || "गलत पासवर्ड";
+          return;
+        }
+        authToken = data.token;
+        document.getElementById("loginView").style.display = "none";
+        document.getElementById("appView").style.display = "grid";
+        document.getElementById("refreshBtn").style.display = "inline-block";
+        document.getElementById("logoutBtn").style.display = "inline-block";
+        setConnected(true);
+        await loadDashboard();
+      } catch (e) {
+        errEl.innerText = "सर्वर से कनेक्ट नहीं हो सका।";
+      }
+    }
+
+    function logout() {
+      authToken = "";
+      setConnected(false);
+      document.getElementById("appView").style.display = "none";
+      document.getElementById("refreshBtn").style.display = "none";
+      document.getElementById("logoutBtn").style.display = "none";
+      document.getElementById("loginView").style.display = "block";
+      document.getElementById("pwInput").value = "";
+    }
+
+    async function loadDashboard() {
+      if (!authToken) return;
+      const res = await fetch("/api/dashboard", {
+        headers: { "Authorization": "Bearer " + authToken }
+      });
+      if (res.status === 401) {
+        logout();
+        return;
+      }
+      if (!res.ok) return;
+      cachedData = await res.json();
+      setConnected(true);
+      renderStats();
+      renderProducts();
+      renderDeposits();
+      renderUsers();
+      renderOrders();
+    }
+
+    function renderStats() {
+      const s = cachedData.stats || {};
+      document.getElementById("statsGrid").innerHTML = `
+        <div class="stat-box"><div class="stat-label">Total Users</div><div class="stat-num">${s.users_count ?? 0}</div></div>
+        <div class="stat-box"><div class="stat-label">Verified Phones</div><div class="stat-num">${s.verified_users_count ?? 0}</div></div>
+        <div class="stat-box"><div class="stat-label">Active Products</div><div class="stat-num">${s.products_count ?? 0}</div></div>
+        <div class="stat-box"><div class="stat-label">Pending UTR</div><div class="stat-num">${s.pending_deposits_count ?? 0}</div></div>
+        <div class="stat-box"><div class="stat-label">Total Orders</div><div class="stat-num">${s.orders_count ?? 0}</div></div>
+        <div class="stat-box"><div class="stat-label">Total Sales</div><div class="stat-num">₹${Number(s.total_revenue || 0).toFixed(2)}</div></div>
+      `;
+    }
+
+    function renderProducts() {
+      const list = cachedData.products || [];
+      document.getElementById("productsBody").innerHTML = list.length ? list.map(p => `
+        <tr>
+          <td>#${p.id}</td>
+          <td><strong>${escapeHtml(p.title)}</strong></td>
+          <td>${escapeHtml(p.description || "")}</td>
+          <td>₹${Number(p.price).toFixed(2)}</td>
+          <td><code>${escapeHtml(p.delivery_data || "")}</code></td>
+          <td><button class="danger" onclick="deleteProduct(${p.id})">Delete</button></td>
+        </tr>
+      `).join("") : `<tr><td colspan="6" style="color:var(--muted);">कोई प्रोडक्ट नहीं है।</td></tr>`;
+    }
+
+    function renderDeposits() {
+      const list = cachedData.deposits || [];
+      document.getElementById("depositsBody").innerHTML = list.length ? list.map(d => {
+        let badge = `<span class="badge b-pend">${d.status}</span>`;
+        if (d.status === "approved") badge = `<span class="badge b-ok">approved</span>`;
+        if (d.status === "rejected") badge = `<span class="badge b-rej">rejected</span>`;
+        return `
+          <tr>
+            <td>#${d.id}</td>
+            <td><code>${d.user_id}</code></td>
+            <td><code>${escapeHtml(d.utr)}</code></td>
+            <td>₹${Number(d.amount).toFixed(2)}</td>
+            <td>${badge}</td>
+            <td>${escapeHtml(d.created_at || "")}</td>
+            <td>
+              ${d.status === "pending" ? `
+                <button class="success" onclick="actDeposit(${d.id}, 'approve')">Approve</button>
+                <button class="danger" onclick="actDeposit(${d.id}, 'reject')">Reject</button>
+              ` : "—"}
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="7" style="color:var(--muted);">कोई डिपॉज़िट रिक्वेस्ट नहीं मिली।</td></tr>`;
+    }
+
+    function renderUsers() {
+      const q = (document.getElementById("userSearch")?.value || "").toLowerCase().trim();
+      const list = (cachedData.users || []).filter(u => {
+        if (!q) return true;
+        return String(u.user_id).includes(q)
+          || (u.full_name || "").toLowerCase().includes(q)
+          || (u.username || "").toLowerCase().includes(q)
+          || (u.phone_number || "").toLowerCase().includes(q);
+      });
+      document.getElementById("usersBody").innerHTML = list.length ? list.map(u => `
+        <tr>
+          <td><code>${u.user_id}</code></td>
+          <td>${escapeHtml(u.username ? "@" + u.username : "-")}</td>
+          <td>${escapeHtml(u.full_name || "-")}</td>
+          <td><code>${escapeHtml(u.phone_number || "-")}</code></td>
+          <td>${u.phone_verified ? '<span class="badge b-ok">Verified</span>' : '<span class="badge b-pend">Unverified</span>'}</td>
+          <td><strong>₹${Number(u.balance).toFixed(2)}</strong></td>
+          <td>${escapeHtml(u.created_at || "")}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" style="color:var(--muted);">कोई यूज़र नहीं मिला।</td></tr>`;
+    }
+
+    function renderOrders() {
+      const list = cachedData.orders || [];
+      document.getElementById("ordersBody").innerHTML = list.length ? list.map(o => `
+        <tr>
+          <td>#${o.id}</td>
+          <td><code>${o.user_id}</code></td>
+          <td>${escapeHtml(o.product_title)}</td>
+          <td>₹${Number(o.amount).toFixed(2)}</td>
+          <td><code>${escapeHtml(o.delivery_data || "")}</code></td>
+          <td>${escapeHtml(o.created_at || "")}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="6" style="color:var(--muted);">अभी कोई ऑर्डर नहीं है।</td></tr>`;
+    }
+
+    async function addProduct() {
+      const title = document.getElementById("pTitle").value.trim();
+      const description = document.getElementById("pDesc").value.trim();
+      const price = parseFloat(document.getElementById("pPrice").value || "0");
+      const delivery_data = document.getElementById("pDelivery").value.trim();
+      if (!title || price <= 0) {
+        alert("कृपया Title और सही Price डालें।");
+        return;
+      }
+      await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + authToken },
+        body: JSON.stringify({ title, description, price, delivery_data })
+      });
+      document.getElementById("pTitle").value = "";
+      document.getElementById("pDesc").value = "";
+      document.getElementById("pPrice").value = "";
+      document.getElementById("pDelivery").value = "";
+      await loadDashboard();
+    }
+
+    async function deleteProduct(id) {
+      await fetch("/api/products/" + id, {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + authToken }
+      });
+      await loadDashboard();
+    }
+
+    async function quickBalance() {
+      const user_id = parseInt(document.getElementById("qUserId").value, 10);
+      const amount = parseFloat(document.getElementById("qAmount").value || "0");
+      const mode = document.getElementById("qMode").value;
+      const msgEl = document.getElementById("balMsg");
+      if (!user_id) {
+        msgEl.style.color = "#f87171";
+        msgEl.innerText = "कृपया मान्य Telegram User ID डालें।";
+        return;
+      }
+      const res = await fetch("/api/balance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + authToken },
+        body: JSON.stringify({ user_id, amount, mode })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.style.color = "#f87171";
+        msgEl.innerText = data.detail || "बैलेंस अपडेट नहीं हो सका।";
+        return;
+      }
+      msgEl.style.color = "#4ade80";
+      msgEl.innerText = `User ${user_id} का नया बैलेंस: ₹${Number(data.balance).toFixed(2)}`;
+      await loadDashboard();
+    }
+
+    async function actDeposit(id, action) {
+      await fetch(`/api/deposits/${id}/${action}`, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + authToken }
+      });
+      await loadDashboard();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
